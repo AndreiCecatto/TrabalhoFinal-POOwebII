@@ -111,23 +111,3 @@ Na primeira execução, o Flyway cria as tabelas e o `DataInitializer` insere os
 | GET | `/usuarios` | `ROLE_ADMIN` | Lista os usuários |
 | GET | `/usuarios/{id}` | `ROLE_ADMIN` | Busca usuário pelo ID |
 
-## Postman
-
-Importe os arquivos da pasta `postman/`:
-
-- `GameShelf.postman_collection.json`
-- `GameShelf.postman_environment.json`
-
-Selecione o ambiente **GameShelf - Local** e execute a coleção na ordem das pastas.
-
-## Testes
-
-Execute `mvn test` ou o ciclo `test` no painel Maven do IntelliJ.
-
-Os testes usam H2 em memória apenas no perfil de teste e cobrem listagem pública, autenticação, validação, duplicidade e avaliações.
-
-## Banco de dados
-
-O schema é criado pelo Flyway com as migrations `V1`, `V2` e `V3`. O Hibernate está com `ddl-auto=validate`, então apenas valida as entidades contra as tabelas existentes.
-
-> As senhas e a chave JWT são de desenvolvimento local. Em produção, use variáveis de ambiente.
