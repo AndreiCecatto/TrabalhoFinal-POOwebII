@@ -1,0 +1,853 @@
+{
+  "info": {
+    "name": "GameShelf API",
+    "description": "Coleção de testes da API GameShelf. Execute na ordem: Autenticação, Jogos, Avaliações, Usuários, Testes de erro e Limpeza.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/gameshelf"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenPlayer",
+      "value": ""
+    },
+    {
+      "key": "jogoId",
+      "value": ""
+    },
+    {
+      "key": "jogoUuid",
+      "value": ""
+    },
+    {
+      "key": "avaliacaoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Autentica o usuário administrador e salva o token na variável token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin\",\n  \"senha\": \"admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Token retornado\", () => pm.expect(json.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"token\", json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - Player",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Autentica o usuário comum e salva o token na variável tokenPlayer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"player\",\n  \"senha\": \"player123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Token retornado\", () => pm.expect(json.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenPlayer\", json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar usuário",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Cria um novo usuário com perfil ROLE_USER.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"jogador{{$timestamp}}\",\n  \"senha\": \"senha123\",\n  \"nome\": \"Jogador Postman\",\n  \"email\": \"jogador{{$timestamp}}@teste.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Permissão ROLE_USER\", () => pm.expect(pm.response.json().permissao).to.eql(\"ROLE_USER\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meus dados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Retorna os dados do usuário dono do token."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login do admin\", () => pm.expect(pm.response.json().login).to.eql(\"admin\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jogos",
+      "item": [
+        {
+          "name": "Criar jogo (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos",
+            "description": "Cria um jogo. Salva o id e o uuid nas variáveis da coleção.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Jogo Postman {{$timestamp}}\",\n  \"plataforma\": \"PC\",\n  \"genero\": \"RPG\",\n  \"anoLancamento\": 2025,\n  \"fichaTecnica\": {\n    \"desenvolvedora\": \"Estúdio Postman\",\n    \"publicadora\": \"Publicadora Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"UUID retornado\", () => pm.expect(json.uuid).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"jogoId\", json.id);",
+                  "pm.collectionVariables.set(\"jogoUuid\", json.uuid);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar jogos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos",
+            "description": "Lista todos os jogos cadastrados."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Retorna uma lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtrar por título",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos?titulo=Hollow",
+            "description": "Filtra jogos pelo título."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtrar por plataforma",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos?plataforma=PC",
+            "description": "Filtra jogos pela plataforma."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar jogo por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos/{{jogoId}}",
+            "description": "Busca o jogo criado pelo ID interno."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ID confere\", () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get(\"jogoId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar jogo por UUID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos/uuid/{{jogoUuid}}",
+            "description": "Busca o jogo criado pelo UUID público."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"UUID confere\", () => pm.expect(pm.response.json().uuid).to.eql(pm.collectionVariables.get(\"jogoUuid\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar jogo (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos/{{jogoId}}",
+            "description": "Atualiza todos os dados do jogo. Requer ROLE_ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Jogo Postman Atualizado {{$timestamp}}\",\n  \"plataforma\": \"PlayStation 5\",\n  \"genero\": \"Aventura\",\n  \"anoLancamento\": 2026,\n  \"fichaTecnica\": {\n    \"desenvolvedora\": \"Estúdio Atualizado\",\n    \"publicadora\": \"Publicadora Atualizada\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Plataforma atualizada\", () => pm.expect(pm.response.json().plataforma).to.eql(\"PlayStation 5\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar parcialmente (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos/{{jogoId}}",
+            "description": "Atualiza apenas os campos enviados. Requer ROLE_ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"genero\": \"RPG de Ação\",\n  \"anoLancamento\": 2026\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Gênero atualizado\", () => pm.expect(pm.response.json().genero).to.eql(\"RPG de Ação\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar avaliações do jogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos/{{jogoId}}/avaliacoes",
+            "description": "Lista as avaliações do jogo criado."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Retorna uma lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Avaliar jogo (player)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPlayer}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos/{{jogoId}}/avaliacoes",
+            "description": "Cria uma avaliação para o jogo. Salva o id da avaliação na variável avaliacaoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 5,\n  \"comentario\": \"Jogo excelente para testar a API!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Nota 5\", () => pm.expect(json.nota).to.eql(5));",
+                  "pm.collectionVariables.set(\"avaliacaoId\", json.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Avaliações",
+      "item": [
+        {
+          "name": "Buscar avaliação por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/avaliacoes/{{avaliacaoId}}",
+            "description": "Busca a avaliação criada."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Minhas avaliações",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPlayer}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/avaliacoes/minhas",
+            "description": "Lista as avaliações do usuário autenticado."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Retorna uma lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar avaliação (player)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPlayer}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/avaliacoes/{{avaliacaoId}}",
+            "description": "Atualiza a avaliação do próprio usuário.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 4,\n  \"comentario\": \"Atualizando a avaliação pelo Postman.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nota atualizada\", () => pm.expect(pm.response.json().nota).to.eql(4));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir avaliação (player)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPlayer}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/avaliacoes/{{avaliacaoId}}",
+            "description": "Exclui a avaliação do próprio usuário."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.unset(\"avaliacaoId\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Usuários",
+      "item": [
+        {
+          "name": "Listar usuários (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios",
+            "description": "Lista todos os usuários. Requer ROLE_ADMIN."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Retorna uma lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar usuário por ID (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios/1",
+            "description": "Busca o usuário administrador pelo ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Testes de erro",
+      "item": [
+        {
+          "name": "Criar jogo sem token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos",
+            "description": "Deve retornar 401 quando nenhum token é enviado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Jogo Postman {{$timestamp}}\",\n  \"plataforma\": \"PC\",\n  \"genero\": \"RPG\",\n  \"anoLancamento\": 2025,\n  \"fichaTecnica\": {\n    \"desenvolvedora\": \"Estúdio Postman\",\n    \"publicadora\": \"Publicadora Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar jogo como player (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPlayer}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos",
+            "description": "Deve retornar 403 quando um usuário sem ROLE_ADMIN tenta criar um jogo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Jogo Postman {{$timestamp}}\",\n  \"plataforma\": \"PC\",\n  \"genero\": \"RPG\",\n  \"anoLancamento\": 2025,\n  \"fichaTecnica\": {\n    \"desenvolvedora\": \"Estúdio Postman\",\n    \"publicadora\": \"Publicadora Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validação de campos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos",
+            "description": "Deve retornar 400 quando os campos obrigatórios não são enviados.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jogo inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jogos/999999",
+            "description": "Deve retornar 404 para um jogo que não existe."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Limpeza",
+      "item": [
+        {
+          "name": "Excluir jogo (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/jogos/{{jogoId}}",
+            "description": "Remove o jogo criado durante os testes. Também remove as avaliações por cascade."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.unset(\"jogoId\");",
+                  "pm.collectionVariables.unset(\"jogoUuid\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

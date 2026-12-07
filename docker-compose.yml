@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: gameshelf
+      POSTGRES_USER: gameshelf
+      POSTGRES_PASSWORD: gameshelf
+    volumes:
+      - dados-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gameshelf -d gameshelf"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/gameshelf
+      SPRING_DATASOURCE_USERNAME: gameshelf
+      SPRING_DATASOURCE_PASSWORD: gameshelf
+      JWT_SECRET: troque-esta-chave-em-producao
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  dados-db:
