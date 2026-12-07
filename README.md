@@ -62,7 +62,7 @@ Na primeira execução, o Flyway cria as tabelas e o `DataInitializer` insere os
 
 - **API:** `http://localhost:8080/gameshelf`
 - **Swagger:** `http://localhost:8080/gameshelf/swagger-ui/index.html`
-- **OpenAPI:** `http://localhost:8080/gameshelf/v3/api-docs`
+
 
 ## Usuários de teste
 
